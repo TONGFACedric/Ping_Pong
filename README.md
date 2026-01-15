@@ -1,6 +1,14 @@
-# ping_pong
+# Ping Pong
 
-A new Flutter project.
+A Flutter-based mobile game featuring both solo and multiplayer modes. Players control paddles to bounce a ball back and forth, aiming to score points against an AI opponent or a real-time online adversary via WebSocket connections. The app boasts a sleek dark neon theme, intuitive touch controls, and customizable difficulty levels.
+
+## Features
+
+- **Solo Mode**: Play against AI with adjustable difficulty
+- **Multiplayer Mode**: Real-time online matches via WebSocket
+- **Dark Neon Theme**: Modern UI with soothing color palette
+- **Touch Controls**: Responsive paddle movement
+- **Connection Management**: Built-in server configuration and testing
 
 ## Getting Started
 
