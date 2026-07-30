@@ -1,18 +1,8 @@
-// ball.dart
+// lib/widgets/game_ball.dart
 
 // Importe les outils de base pour la construction d'interfaces utilisateur Flutter.
 import 'package:flutter/material.dart';
-
-// Constantes pour le style (répliquées pour l'autonomie)
-const Color kAccentColor = Color(0xFF00A3A3);
-const Color kTextColor = Color(0xFFE0E0E0);
-const BoxShadow kDarkmorphismInnerShadow = BoxShadow(
-  color: Color(0xFF080A0C),
-  offset: Offset(2, 2),
-  blurRadius: 4,
-  spreadRadius: 0,
-);
-// FIN Constantes
+import 'package:ping_pong/theme/app_theme.dart';
 
 // Widget sans état représentant la balle.
 class MyBall extends StatelessWidget {
@@ -48,8 +38,8 @@ class MyBall extends StatelessWidget {
 
     // Détermine la couleur de base de la balle (Accent color) : néon si mouvement, gris doux sinon.
     final Color ballColor = isMoving
-        ? kAccentColor
-        : kTextColor.withOpacity(0.3);
+        ? AppColors.accent
+        : AppColors.text.withValues(alpha: 0.3);
 
     // `Align` positionne la balle à l'intérieur de son parent en utilisant les coordonnées normalisées.
     return Align(
@@ -63,13 +53,9 @@ class MyBall extends StatelessWidget {
           shape: BoxShape.circle, // Définit la forme circulaire.
           boxShadow: [
             // Darkmorphism : Ombre sombre pour l'effet enfoncé
-            kDarkmorphismInnerShadow,
+            AppColors.innerShadow,
             // Lueur subtile néon (feedback visuel satisfaisant)
-            BoxShadow(
-              color: ballColor.withOpacity(0.6), // Lueur assortie
-              blurRadius: 10,
-              spreadRadius: 1,
-            ),
+            ...AppColors.glow(ballColor, strength: 0.6),
           ],
         ),
       ),

@@ -1,13 +1,13 @@
-// Énumérations de jeu.
-import 'game_mode_refactored.dart';
 // Importe le support JSON.
 import 'dart:convert' show json;
 // Importe pour le Timer.
 import 'dart:async';
 // Importe les outils Flutter.
 import 'package:flutter/material.dart';
+// Énumérations de jeu.
+import 'package:ping_pong/models/game_mode.dart';
 // Service client WebSocket.
-import 'websocket_service_refactored.dart';
+import 'package:ping_pong/services/websocket_service.dart';
 
 // Énumération pour l'état du jeu (pour le menu, pause, etc.).
 enum GameStatus { waiting, playing, paused, gameOver }
@@ -76,13 +76,11 @@ class GameManager extends ChangeNotifier {
   bool get isPlayer1 => _playerNumber == 'player1';
   bool get isPlayer2 => _playerNumber == 'player2';
 
-  // Propriétés pour gérer le mode de jeu et la difficulté
+  // Propriété pour gérer le mode de jeu.
   GameMode _currentGameMode = GameMode.SOLO;
-  Difficulty _currentDifficulty = Difficulty.FACILE;
 
-  // Getters pour exposer ces propriétés à l'UI
+  // Getter pour exposer cette propriété à l'UI.
   GameMode get currentGameMode => _currentGameMode;
-  Difficulty get currentDifficulty => _currentDifficulty;
 
   // État actuel du jeu, initialisé au mode d'attente.
   GameState _state = GameState(
@@ -101,7 +99,15 @@ class GameManager extends ChangeNotifier {
   final WebSocketService _webSocketService =
       WebSocketService(); // Instance du service de communication.
   Timer? _gameTimer; // Timer pour la boucle de jeu solo.
-  final double _ballSpeed = 0.01; // Vitesse de base de la balle (solo).
+
+  // Vitesse de la balle (solo) : part de `_initialBallSpeed` et augmente à
+  // chaque échange jusqu'à `_maxBallSpeed`, pour que la partie s'accélère
+  // progressivement.
+  static const double _initialBallSpeed = 0.01;
+  static const double _ballSpeedIncrement = 0.0015;
+  static const double _maxBallSpeed = 0.035;
+  double _ballSpeed = _initialBallSpeed;
+
   Direction _ballXDirection =
       Direction.RIGHT; // Direction X de la balle (solo).
   Direction _ballYDirection = Direction.DOWN; // Direction Y de la balle (solo).
@@ -273,13 +279,6 @@ class GameManager extends ChangeNotifier {
     }
   }
 
-  // NOUVEAU : Méthode pour définir la difficulté
-  void setDifficulty(Difficulty newDifficulty) {
-    _currentDifficulty = newDifficulty;
-    // On notifie les écouteurs pour mettre à jour l'UI (ex: CurtainScreen)
-    notifyListeners();
-  }
-
   void resetGame() {
     _stopGameLoop();
     _webSocketService.disconnect();
@@ -300,14 +299,13 @@ class GameManager extends ChangeNotifier {
       ),
     );
 
-    // Rétablir les valeurs de mode/difficulté par défaut après un reset
+    // Rétablir le mode par défaut après un reset.
     _currentGameMode = GameMode.SOLO;
-    _currentDifficulty = Difficulty.FACILE;
 
     _generatePlayerId();
   }
 
-  // Gère le mouvement de la raquette du joueur (appelé par le Listener dans `HomePageRefactored`).
+  // Gère le mouvement de la raquette du joueur (appelé par TouchControlArea).
   void movePlayerPaddle(double newX) {
     const double barWidth = 0.4;
     // Calcule et applique la limite pour que la raquette reste visible.
@@ -325,29 +323,6 @@ class GameManager extends ChangeNotifier {
       );
     }
   }
-
-  // Réinitialise le jeu à l'état initial (retour au menu principal).
-  // void resetGame() {
-  //   _stopGameLoop();
-  //   _webSocketService.disconnect();
-  //   _playerNumber = null;
-  //   _updateState(
-  //     // Réinitialisation de toutes les valeurs de `GameState`.
-  //     GameState(
-  //       ballX: 0,
-  //       ballY: 0,
-  //       playerPaddleX: 0,
-  //       opponentPaddleX: 0,
-  //       playerScore: 0,
-  //       opponentScore: 0,
-  //       status: GameStatus.waiting,
-  //       isOnlineMatch: false,
-  //       connectionStatus: 'disconnected',
-  //       isSearchingOpponent: false,
-  //     ),
-  //   );
-  //   _generatePlayerId();
-  // }
 
   // Met le jeu en pause (solo uniquement).
   void pauseGame() {
@@ -427,6 +402,7 @@ class GameManager extends ChangeNotifier {
         _ballYDirection = Direction.UP; // Rebond.
         _state = _state.copyWith(playerScore: _state.playerScore + 1); // Point.
         _adjustBallDirectionAfterHit(_state.playerPaddleX);
+        _increaseBallSpeed();
       }
     }
 
@@ -442,8 +418,17 @@ class GameManager extends ChangeNotifier {
           opponentScore: _state.opponentScore + 1,
         ); // Point IA.
         _adjustBallDirectionAfterHit(_state.opponentPaddleX);
+        _increaseBallSpeed();
       }
     }
+  }
+
+  // Accélère légèrement la balle à chaque échange, jusqu'à la vitesse maximale.
+  void _increaseBallSpeed() {
+    _ballSpeed = (_ballSpeed + _ballSpeedIncrement).clamp(
+      _initialBallSpeed,
+      _maxBallSpeed,
+    );
   }
 
   // Modifie la direction X de la balle après un rebond (effet de spin).
@@ -500,6 +485,7 @@ class GameManager extends ChangeNotifier {
   // Réinitialise la balle au centre et lui donne une direction aléatoire.
   void _resetBall() {
     _updateState(_state.copyWith(ballX: 0, ballY: 0));
+    _ballSpeed = _initialBallSpeed; // Repart de la vitesse de base.
     _ballYDirection = Direction.DOWN; // Commence toujours vers le joueur.
     // Direction X aléatoire.
     _ballXDirection = [
