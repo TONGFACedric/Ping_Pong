@@ -1,0 +1,69 @@
+// Jenkinsfile — Declarative Pipeline for a Flutter app
+ 
+pipeline {
+    agent any
+ 
+    stages {
+ 
+        stage('Clone') {
+            steps {       
+                echo 'Step 1: Cloning the repository...'
+                git 'https://github.com/TONGFACedric/Ping_Pong.git'
+            }
+        }
+ 
+        stage('Flutter Doctor') {
+            steps {
+                echo 'Step 2: Checking Flutter is installed correctly...'
+                bat 'flutter doctor'
+            }
+        }
+ 
+        stage('Get Packages') {
+            steps {
+                echo 'Step 3: Downloading dependencies (flutter pub get)...'
+                bat 'flutter pub get'
+            }
+        }
+ 
+        stage('Analyze') {
+            steps {
+                echo 'Step 4: Checking code quality (flutter analyze)...'
+                bat 'flutter analyze --no-fatal-infos'
+            }
+        }
+ 
+        stage('Test') {
+            steps {
+                echo 'Step 5: Running automated tests (flutter test)...'
+                bat 'flutter test'
+            }
+        }
+ 
+        stage('Build APK') {
+            steps {
+                echo 'Step 6: Building the Android app (flutter build apk --debug)...'
+                bat 'flutter build apk --debug'
+            }
+        }
+ 
+        stage('Archive') {
+            steps {
+                echo 'Step 7: Saving the finished APK as a build artifact...'
+                archiveArtifacts artifacts: 'build/app/outputs/flutter-apk/*.apk', fingerprint: true
+            }
+        }
+    }
+ 
+    post {
+        success {
+            echo 'Pipeline finished successfully — the app was analyzed, tested, and built.'
+        }
+        failure {
+            echo 'Something broke. Scroll up in Console Output to find the exact command that failed.'
+        }
+        always {
+            echo "Pipeline run complete for build #${env.BUILD_NUMBER}."
+        }
+    }
+}
